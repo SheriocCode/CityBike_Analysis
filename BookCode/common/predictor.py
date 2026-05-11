@@ -17,10 +17,18 @@ class BaseGridPredictor(ABC):
     model_name = "base"
     history_hours = HISTORY_HOURS
 
-    def __init__(self, base_dir: Path, device: str | None = None) -> None:
+    years = "2015"
+
+    def __init__(
+        self,
+        base_dir: Path,
+        device: str | None = None,
+        years: str | list[int] | tuple[int, ...] | None = None,
+    ) -> None:
         self.base_dir = Path(base_dir)
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        self.raw, self.timestamps = load_citibike_raw(self.base_dir / "Data" / "CitiBike")
+        self.years = years if years is not None else self.years
+        self.raw, self.timestamps = load_citibike_raw(self.base_dir / "Data" / "CitiBike", years=self.years)
         self.raw_min = float(self.raw.min())
         self.raw_max = float(self.raw.max())
         self.raw_range = self.raw_max - self.raw_min

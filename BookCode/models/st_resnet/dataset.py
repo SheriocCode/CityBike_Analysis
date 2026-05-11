@@ -18,12 +18,14 @@ class CitiBikeSTResNetDataset(Dataset):
         mode: str,
         split: tuple[int, int, int] = (72 * 24, 20 * 24, 20 * 24),
         history_hours: int = HISTORY_HOURS,
+        years: str | list[int] | tuple[int, ...] | None = "2015",
     ) -> None:
         if mode not in {"train", "validate", "test"}:
             raise ValueError("mode must be one of: train, validate, test")
 
         self.history_hours = history_hours
-        raw, _ = load_citibike_raw(Path(base_dir) / "Data" / "CitiBike")
+        self.years = years
+        raw, _ = load_citibike_raw(Path(base_dir) / "Data" / "CitiBike", years=years)
         raw_min = float(raw.min())
         raw_range = float(raw.max() - raw_min)
         if raw_range <= 0:

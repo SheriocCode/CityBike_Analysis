@@ -10,6 +10,13 @@ from common.predictor import BaseGridPredictor
 from .networks import STResNet
 
 
+def torch_load_checkpoint(path: Path, device: torch.device):
+    try:
+        return torch.load(path, map_location=device, weights_only=True)
+    except TypeError:
+        return torch.load(path, map_location=device)
+
+
 class STResNetPredictor(BaseGridPredictor):
     model_name = "ST-ResNet"
     history_hours = HISTORY_HOURS
@@ -19,13 +26,16 @@ class STResNetPredictor(BaseGridPredictor):
         base_dir: Path = BASE_DIR,
         checkpoint_path: Path | None = None,
         device: str | None = None,
+        years: str | list[int] | tuple[int, ...] | None = None,
     ) -> None:
-        super().__init__(base_dir=base_dir, device=device)
         self.checkpoint_path = checkpoint_path or (
-            self.base_dir / "models" / "st_resnet" / "checkpoints" / "best_st_resnet.pt"
+            Path(base_dir) / "models" / "st_resnet" / "checkpoints" / "best_st_resnet.pt"
         )
+        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self.checkpoint = self._load_checkpoint()
         self.history_hours = int(self.checkpoint.get("history_hours", self.history_hours))
+        checkpoint_years = self.checkpoint.get("years", self.years)
+        super().__init__(base_dir=base_dir, device=device, years=years if years is not None else checkpoint_years)
         self.model = STResNet(
             in_channels=self.history_hours * 2,
             hidden_channels=int(self.checkpoint.get("hidden_channels", 64)),
@@ -49,7 +59,7 @@ class STResNetPredictor(BaseGridPredictor):
                 f"Missing ST-ResNet checkpoint: {self.checkpoint_path}. "
                 "Run `python models/st_resnet/train.py` first."
             )
-        return torch.load(self.checkpoint_path, map_location=self.device)
+        return torch_load_checkpoint(self.checkpoint_path, self.device)
 
     def _predict_normalized(self, history: np.ndarray) -> np.ndarray:
         input_array = history.transpose(0, 3, 1, 2).reshape(1, -1, history.shape[1], history.shape[2])

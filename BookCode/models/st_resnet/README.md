@@ -24,6 +24,13 @@ python models/st_resnet/train.py --epochs 100 --batch-size 32 --positive-weight 
 python models/st_resnet/train.py --epochs 150 --history-hours 3 --hidden-channels 64 --residual-units 8 --lr 0.001 --positive-weight 8 --selection-metric nonzero_rmse
 ```
 
+多年数据训练示例：
+
+```bash
+python CitiBike_data_preprocessing.py --years 2013-2017
+python models/st_resnet/train.py --years 2013-2017 --train-hours 30000 --validate-hours 4000 --test-hours 4000 --epochs 100 --batch-size 32 --positive-weight 8
+```
+
 如果看到验证集 `val_rmse` 接近 `validate zero baseline`，同时 `val_pred_sum` 远小于 `val_target_sum`，说明模型接近零预测。此时可尝试：
 
 - 增大 `--positive-weight`，例如 `12` 或 `20`

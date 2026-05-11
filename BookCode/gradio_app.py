@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import gradio as gr
@@ -13,6 +14,10 @@ from models.transfer_mmd import TransferMMDPredictor
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
+
+LOCAL_NO_PROXY = "127.0.0.1,localhost,::1,0.0.0.0"
+os.environ["NO_PROXY"] = ",".join(filter(None, [os.environ.get("NO_PROXY"), LOCAL_NO_PROXY]))
+os.environ["no_proxy"] = ",".join(filter(None, [os.environ.get("no_proxy"), LOCAL_NO_PROXY]))
 
 MODEL_FACTORIES = {
     "Transfer-MMD": TransferMMDPredictor,
@@ -233,4 +238,6 @@ def build_demo() -> gr.Blocks:
 
 
 if __name__ == "__main__":
-    build_demo().launch(server_name="127.0.0.1", server_port=7860)
+    server_name = os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1")
+    server_port = int(os.environ.get("GRADIO_SERVER_PORT", "7860"))
+    build_demo().launch(server_name=server_name, server_port=server_port)

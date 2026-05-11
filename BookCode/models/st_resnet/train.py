@@ -41,6 +41,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--train-hours", type=int, default=72 * 24)
     parser.add_argument("--validate-hours", type=int, default=20 * 24)
     parser.add_argument("--test-hours", type=int, default=20 * 24)
+    parser.add_argument("--years", type=str, default="2015", help="Years to load, e.g. 2015 or 2013-2017.")
     parser.add_argument("--seed", type=int, default=32)
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--checkpoint-dir", type=Path, default=Path(__file__).resolve().parent / "checkpoints")
@@ -189,11 +190,16 @@ def main() -> None:
     args = parse_args()
     seed_everything(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    best_checkpoint = args.checkpoint_dir / "best_st_resnet.pt"
+    if args.calibrate_only and best_checkpoint.exists():
+        checkpoint_meta = torch.load(best_checkpoint, map_location="cpu")
+        args.years = checkpoint_meta.get("years", args.years)
+
     split = (args.train_hours, args.validate_hours, args.test_hours)
 
-    train_dataset = CitiBikeSTResNetDataset(BASE_DIR, "train", split, args.history_hours)
-    validate_dataset = CitiBikeSTResNetDataset(BASE_DIR, "validate", split, args.history_hours)
-    test_dataset = CitiBikeSTResNetDataset(BASE_DIR, "test", split, args.history_hours)
+    train_dataset = CitiBikeSTResNetDataset(BASE_DIR, "train", split, args.history_hours, years=args.years)
+    validate_dataset = CitiBikeSTResNetDataset(BASE_DIR, "validate", split, args.history_hours, years=args.years)
+    test_dataset = CitiBikeSTResNetDataset(BASE_DIR, "test", split, args.history_hours, years=args.years)
 
     train_loader = DataLoader(
         train_dataset,
@@ -227,7 +233,6 @@ def main() -> None:
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=8)
 
     args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    best_checkpoint = args.checkpoint_dir / "best_st_resnet.pt"
     history_path = args.checkpoint_dir / "training_history.json"
     best_validate_score = float("inf")
     history = []
@@ -286,6 +291,7 @@ def main() -> None:
                     "model_state_dict": model.state_dict(),
                     "model_name": "ST-ResNet",
                     "history_hours": args.history_hours,
+                    "years": args.years,
                     "hidden_channels": args.hidden_channels,
                     "residual_units": args.residual_units,
                     "output_activation": args.output_activation,

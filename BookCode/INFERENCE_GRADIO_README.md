@@ -32,6 +32,19 @@ BookCode/
 BookCode/Data/CitiBike/bike_2015??
 ```
 
+新增多年原始 CSV 后，可先生成多年网格：
+
+```bash
+cd BookCode
+python CitiBike_data_preprocessing.py --years 2013-2017
+```
+
+脚本会递归扫描 `Dataset/NYC_Citybike` 下的 `YYYYMM-citibike-tripdata*.csv`，跳过 `__MACOSX` 等元数据文件，并输出：
+
+```text
+BookCode/Data/CitiBike/bike_YYYYMM
+```
+
 当前迁移模型权重放在：
 
 ```text

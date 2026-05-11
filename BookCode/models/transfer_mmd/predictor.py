@@ -10,6 +10,13 @@ from common.predictor import BaseGridPredictor
 from .networks import MMDNet, PredictNet, SharedNet
 
 
+def torch_load_weights(path: Path, device: torch.device):
+    try:
+        return torch.load(path, map_location=device, weights_only=True)
+    except TypeError:
+        return torch.load(path, map_location=device)
+
+
 class TransferMMDPredictor(BaseGridPredictor):
     model_name = "Transfer-MMD"
     history_hours = 3
@@ -36,7 +43,7 @@ class TransferMMDPredictor(BaseGridPredictor):
                 path = self.base_dir / filename
             if not path.exists():
                 raise FileNotFoundError(f"Missing trained weight file: {path}")
-            module.load_state_dict(torch.load(path, map_location=self.device))
+            module.load_state_dict(torch_load_weights(path, self.device))
 
     def _predict_normalized(self, history: np.ndarray) -> np.ndarray:
         input_tensor = history.transpose(3, 0, 1, 2)[None, ...]
